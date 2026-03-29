@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeadFlow Pro – WFM Tracking Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap');
+
+    :root {
+      --brand: #4f46e5;
+      --brand-light: #818cf8;
+      --brand-dark: #3730a3;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; color: var(--text); min-height: 100vh; }
+
+    /* ---- Auth ---- */
+    .auth-bg {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4c1d95 100%);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .auth-card {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 40px;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+    .auth-input {
+      width: 100%; padding: 12px 16px;
+      background: rgba(255,255,255,0.9);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      font-size: 14px; font-family: inherit;
+      outline: none; transition: border 0.2s;
+    }
+    .auth-input:focus { border-color: #818cf8; }
+
+    /* ---- Sidebar ---- */
+    #sidebar {
+      width: 240px; min-height: 100vh;
+      background: #1e1b4b;
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; z-index: 40;
+    }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 500; color: rgba(255,255,255,0.65);
+      background: none; border: none; cursor: pointer; text-align: left;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: white; }
+    .nav-btn.active { background: #4f46e5; color: white; }
+
+    /* ---- Main ---- */
+    #main-content { margin-left: 240px; min-height: 100vh; padding: 24px; }
+
+    /* ---- Cards ---- */
+    .card { background: white; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid var(--border); }
+    .stat-card { padding: 20px; transition: transform 0.2s, box-shadow 0.2s; }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+
+    /* ---- Table ---- */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f8fafc; padding: 10px 14px; text-align: left; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+    tr:last-child td { border-bottom: none; }
+
+    /* ---- Badges ---- */
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-red { background: #fee2e2; color: #b91c1c; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-purple { background: #ede9fe; color: #6d28d9; }
+    .badge-pink { background: #fce7f3; color: #9d174d; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+    .badge-indigo { background: #e0e7ff; color: #3730a3; }
+    .mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+
+    /* ---- Buttons ---- */
+    .btn { padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: #4f46e5; color: white; }
+    .btn-primary:hover { background: #3730a3; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: #f1f5f9; }
+    .btn-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+
+    /* ---- Forms ---- */
+    .form-input {
+      width: 100%; padding: 9px 12px;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 13.5px; font-family: inherit; outline: none;
+      transition: border-color 0.15s; background: white;
+    }
+    .form-input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+    .form-input[readonly] { background: #f8fafc; color: var(--text-muted); cursor: default; }
+    label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+
+    /* ---- Modal ---- */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: white; border-radius: 18px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
+
+    /* ---- Funnel ---- */
+    .funnel-bar { position: relative; border-radius: 8px; padding: 14px 20px; color: white; display: flex; align-items: center; justify-content: space-between; transition: transform 0.2s; cursor: default; }
+    .funnel-bar:hover { transform: scale(1.01); }
+
+    /* ---- Search highlight ---- */
+    .hl { background: #fde68a; border-radius: 2px; padding: 0 1px; }
+
+    /* ---- Progress ---- */
+    .progress-bar { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #4f46e5, #8b5cf6); border-radius: 99px; transition: width 0.5s; }
+
+    /* ---- Toast ---- */
+    .toast { position: fixed; top: 20px; right: 20px; z-index: 100; padding: 12px 20px; border-radius: 10px; color: white; font-weight: 500; font-size: 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); animation: toastIn 0.3s ease; }
+    @keyframes toastIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+    .toast-success { background: #10b981; }
+    .toast-error { background: #ef4444; }
+    .toast-info { background: #4f46e5; }
+
+    /* ---- Loading overlay ---- */
+    #loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.8); z-index: 200; display: flex; align-items: center; justify-content: center; }
+    .spinner { width: 40px; height: 40px; border: 4px solid #e0e7ff; border-top-color: #4f46e5; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---- Password strength ---- */
+    .strength-bar { height: 4px; border-radius: 2px; transition: all 0.3s; }
+
+    /* ---- Scrollbar ---- */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+    .hidden { display: none !important; }
+
+    /* ---- Config notice ---- */
+    .config-notice { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 20px; }
+  </style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="hidden">
+  <div class="spinner"></div>
+</div>
+
+<!-- Config needed page -->
+<div id="config-screen" class="hidden min-h-screen flex items-center justify-center p-6">
+  <div class="config-notice max-w-lg w-full">
+    <h2 class="text-xl font-bold text-orange-800 mb-3">⚙️ Supabase Configuration Required</h2>
+    <p class="text-orange-700 mb-4">Please configure your Supabase credentials to use LeadFlow Pro.</p>
+    <div class="space-y-3">
+      <div>
+        <label class="text-orange-800">Supabase Project URL</label>
+        <input id="cfg-url" class="form-input mt-1" placeholder="https://xxxxx.supabase.co" value="">
+      </div>
+      <div>
+        <label class="text-orange-800">Supabase Anon Key</label>
+        <input id="cfg-key" class="form-input mt-1" placeholder="eyJ..." type="password">
+      </div>
+      <button onclick="saveConfig()" class="btn btn-primary w-full">Connect to Supabase</button>
+    </div>
+    <p class="text-xs text-orange-600 mt-4">
+      ℹ️ Get your credentials from <strong>app.supabase.com</strong> → Project → Settings → API.
+      These are stored in localStorage for this session.
+    </p>
+  </div>
+</div>
+
+<!-- Login Screen -->
+<div id="login-screen" class="auth-bg hidden">
+  <div class="auth-card">
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-indigo-600 rounded-2xl mx-auto mb-4 flex items-center justify-center">
+        <i class="fas fa-chart-network text-white text-2xl"></i>
+      </div>
+      <h1 class="text-2xl font-bold text-white">LeadFlow Pro</h1>
+      <p class="text-indigo-300 text-sm mt-1">WFM Tracking Portal</p>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <label class="text-indigo-200 text-xs font-semibold uppercase tracking-wider mb-2 block">Your Team</label>
+        <select id="login-team" class="auth-input">
+          <option value="">— Select Team —</option>
+          <option value="admin">System Administrator</option>
+          <option value="campaign">Campaign Team</option>
+          <option value="database">Database Team</option>
+          <option value="scrub">Scrubbing Team</option>
+          <option value="tv">Tele-Verification Team</option>
+          <option value="qc">Scrub QC Team</option>
+          <option value="delivery">Delivery Team</option>
+          <option value="wfm">WFM Manager</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-indigo-200 text-xs font-semibold uppercase tracking-wider mb-2 block">Username</label>
+        <input id="login-user" class="auth-input" placeholder="Enter your username">
+      </div>
+      <div>
+        <label class="text-indigo-200 text-xs font-semibold uppercase tracking-wider mb-2 block">Password</label>
+        <div class="relative">
+          <input id="login-pass" class="auth-input pr-10" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+          <button onclick="togglePass('login-pass',this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+            <i class="fas fa-eye text-sm"></i>
+          </button>
+        </div>
+      </div>
+      <div id="login-err" class="hidden text-red-300 text-sm bg-red-900/30 rounded-lg p-2 text-center"></div>
+      <button onclick="doLogin()" class="btn btn-primary w-full justify-center py-3 text-base">
+        <i class="fas fa-arrow-right-to-bracket"></i> Sign In
+      </button>
+    </div>
+
+    <p class="text-indigo-400 text-xs text-center mt-6">Initial password: <code class="bg-white/10 px-2 py-0.5 rounded">12341234</code></p>
+    <button onclick="showConfig()" class="text-indigo-400 text-xs underline w-full text-center mt-2 block">⚙️ Change Supabase Config</button>
+  </div>
+</div>
+
+<!-- Password Change Modal (first login) -->
+<div id="pwchange-modal" class="modal-bg hidden">
+  <div class="modal-box p-8 max-w-md">
+    <div class="text-center mb-6">
+      <div class="w-14 h-14 bg-amber-100 rounded-full mx-auto mb-4 flex items-center justify-center">
+        <i class="fas fa-key text-amber-600 text-xl"></i>
+      </div>
+      <h2 class="text-xl font-bold">Change Password Required</h2>
+      <p class="text-sm text-gray-500 mt-2">For security, set a new password before continuing.</p>
+    </div>
+    <div class="space-y-4">
+      <div>
+        <label>Current Password</label>
+        <input id="pw-current" class="form-input" type="password">
+      </div>
+      <div>
+        <label>New Password <span class="text-gray-400">(min 6 chars)</span></label>
+        <input id="pw-new" class="form-input" type="password" oninput="checkStrength()">
+        <div class="h-1.5 bg-gray-200 rounded-full mt-2 overflow-hidden">
+          <div id="strength-bar" class="strength-bar w-0 bg-red-500"></div>
+        </div>
+        <p id="strength-text" class="text-xs text-gray-400 mt-1">Password strength: —</p>
+      </div>
+      <div>
+        <label>Confirm New Password</label>
+        <input id="pw-confirm" class="form-input" type="password">
+      </div>
+      <div id="pwchange-err" class="hidden text-red-600 text-sm bg-red-50 rounded-lg p-2"></div>
+      <button onclick="submitPwChange()" class="btn btn-primary w-full justify-center py-3">Update Password & Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app" class="hidden flex">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="p-5 border-b border-white/10">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 bg-indigo-500 rounded-xl flex items-center justify-center text-white font-bold text-sm">LF</div>
+        <div>
+          <div class="text-white font-semibold text-sm">LeadFlow Pro</div>
+          <div id="user-role-display" class="text-indigo-300 text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="nav-menu"></nav>
+
+    <div class="p-3 border-t border-white/10 space-y-1">
+      <button onclick="openProfile()" class="nav-btn">
+        <i class="fas fa-user-gear w-4"></i> Profile Settings
+      </button>
+      <button onclick="doLogout()" class="nav-btn text-red-400 hover:text-red-300 hover:bg-red-900/20">
+        <i class="fas fa-arrow-right-from-bracket w-4"></i> Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main id="main-content" class="flex-1">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="view-dashboard" class="view-section hidden">
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <h1 class="text-2xl font-bold">WFM Command Center</h1>
+          <p class="text-gray-500 text-sm mt-1">Real-time pipeline visibility & analytics</p>
+        </div>
+        <div class="flex gap-3">
+          <button onclick="exportReport()" class="btn btn-ghost btn-sm"><i class="fas fa-download"></i> Export Report</button>
+          <div class="flex items-center gap-2 px-3 py-1.5 bg-white rounded-lg border border-gray-200 text-xs text-gray-500">
+            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+            <span id="last-update">Live</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Search -->
+      <div class="card p-4 mb-5">
+        <div class="flex gap-3">
+          <div class="relative flex-1">
+            <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+            <input id="global-search" oninput="handleGlobalSearch()" placeholder="Search by Client Name, Project Name, CID, or DID…" class="form-input pl-9">
+          </div>
+          <button onclick="clearGlobalSearch()" class="btn btn-ghost btn-sm"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div id="search-results" class="hidden mt-3 border-t border-gray-100 pt-3">
+          <div id="search-results-content" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- KPI Cards Row 1 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <div class="card stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Total Projects</p>
+              <h3 id="kpi-projects" class="text-3xl font-bold mt-1">—</h3>
+            </div>
+            <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600"><i class="fas fa-folder-open"></i></div>
+          </div>
+          <p class="text-xs text-green-600 mt-2"><i class="fas fa-arrow-trend-up mr-1"></i>Active pipeline</p>
+        </div>
+
+        <div class="card stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Database Volume</p>
+              <h3 id="kpi-database" class="text-3xl font-bold mt-1">—</h3>
+            </div>
+            <div class="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600"><i class="fas fa-database"></i></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">Total leads uploaded</p>
+        </div>
+
+        <div class="card stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Conversion Rate</p>
+              <h3 id="kpi-conversion" class="text-3xl font-bold mt-1">—</h3>
+            </div>
+            <div class="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600"><i class="fas fa-percent"></i></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">DB → Delivery</p>
+        </div>
+
+        <div class="card stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Pending QC</p>
+              <h3 id="kpi-pending" class="text-3xl font-bold mt-1 text-red-600">—</h3>
+            </div>
+            <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center text-red-600"><i class="fas fa-triangle-exclamation"></i></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">Requires attention</p>
+        </div>
+      </div>
+
+      <!-- KPI Cards Row 2 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+        <div class="card stat-card" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none;">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-white/70 font-medium uppercase tracking-wide">Total Revenue</p>
+              <h3 id="kpi-revenue" class="text-3xl font-bold mt-1">—</h3>
+            </div>
+            <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><i class="fas fa-dollar-sign"></i></div>
+          </div>
+          <p class="text-xs text-white/60 mt-2">Campaign value</p>
+        </div>
+
+        <div class="card stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Active Campaigns</p>
+              <h3 id="kpi-campaigns" class="text-3xl font-bold mt-1">—</h3>
+            </div>
+            <div class="w-10 h-10 bg-pink-100 rounded-xl flex items-center justify-center text-pink-600"><i class="fas fa-bullhorn"></i></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">By Campaign Team</p>
+        </div>
+
+        <div class="card stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Next DID</p>
+              <h3 id="kpi-next-did" class="text-xl font-bold mt-1 mono text-indigo-600">—</h3>
+            </div>
+            <div class="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600"><i class="fas fa-hashtag"></i></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">Auto-generated</p>
+        </div>
+      </div>
+
+      <!-- Pipeline Funnel -->
+      <div class="card p-5 mb-5">
+        <h3 class="font-semibold text-sm mb-4">Pipeline Funnel</h3>
+        <div id="funnel-container" class="space-y-2"></div>
+      </div>
+
+      <!-- Projects Table -->
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Active Projects</h3>
+          <div class="flex gap-2">
+            <input id="project-search" oninput="filterDashProjects()" placeholder="Filter projects…" class="form-input text-xs py-1.5 w-48">
+            <select id="status-filter" onchange="filterDashProjects()" class="form-input text-xs py-1.5 w-36">
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="wip">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th><th>Project</th><th>CID</th><th>DID</th>
+                <th>Type</th><th>Target</th><th>CPL</th><th>Revenue</th>
+                <th>Database</th><th>Scrubbed</th><th>TV Done</th>
+                <th>QC Status</th><th>Delivered</th><th>Progress</th>
+              </tr>
+            </thead>
+            <tbody id="dash-projects-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ADMIN ===== -->
+    <div id="view-admin" class="view-section hidden">
+      <h1 class="text-2xl font-bold mb-6">System Administration</h1>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="card stat-card text-center">
+          <div class="text-3xl font-bold" id="adm-total">—</div>
+          <div class="text-xs text-gray-500 mt-1">Total Users</div>
+        </div>
+        <div class="card stat-card text-center">
+          <div class="text-3xl font-bold text-amber-600" id="adm-changed">—</div>
+          <div class="text-xs text-gray-500 mt-1">Password Changed</div>
+        </div>
+        <div class="card stat-card text-center">
+          <div class="text-3xl font-bold text-blue-600" id="adm-ip">—</div>
+          <div class="text-xs text-gray-500 mt-1">IP Restrictions</div>
+        </div>
+        <div class="card stat-card text-center">
+          <div class="text-3xl font-bold text-green-600">1</div>
+          <div class="text-xs text-gray-500 mt-1">Active Sessions</div>
+        </div>
+      </div>
+
+      <!-- User Management -->
+      <div class="card p-5 mb-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">User Management</h3>
+          <button onclick="openAddUserModal()" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add User</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Team</th><th>Username</th><th>Password Status</th><th>IP Restriction</th><th>Last Login</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="adm-users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Audit Logs (Admin) -->
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Audit Trail</h3>
+          <div class="flex gap-2">
+            <select id="audit-filter-admin" onchange="renderAuditLogs()" class="form-input text-xs py-1.5 w-36">
+              <option value="all">All Teams</option>
+              <option value="admin">Admin</option>
+              <option value="campaign">Campaign</option>
+              <option value="database">Database</option>
+              <option value="scrub">Scrubbing</option>
+              <option value="tv">TV</option>
+              <option value="qc">QC</option>
+              <option value="delivery">Delivery</option>
+              <option value="wfm">WFM</option>
+            </select>
+            <button onclick="doClearAuditLogs()" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+        <div id="audit-logs-admin" class="space-y-1 max-h-80 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- ===== CAMPAIGN ===== -->
+    <div id="view-campaign" class="view-section hidden">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-2xl font-bold">Campaign Team Portal</h1>
+        <button onclick="openModal('campaign')" class="btn btn-primary"><i class="fas fa-plus"></i> New Project</button>
+      </div>
+      <div id="search-campaign" class="mb-4"></div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
+        <div class="card p-4 border-l-4 border-pink-500">
+          <div class="text-2xl font-bold" id="c-total">—</div>
+          <div class="text-xs text-gray-500 mt-0.5">Total Projects</div>
+        </div>
+        <div class="card p-4 border-l-4 border-blue-500">
+          <div class="text-2xl font-bold text-blue-600" id="c-voice">—</div>
+          <div class="text-xs text-gray-500 mt-0.5">Voice</div>
+        </div>
+        <div class="card p-4 border-l-4 border-purple-500">
+          <div class="text-2xl font-bold text-purple-600" id="c-appt">—</div>
+          <div class="text-xs text-gray-500 mt-0.5">Appt Setup</div>
+        </div>
+        <div class="card p-4 border-l-4 border-amber-500">
+          <div class="text-2xl font-bold text-amber-600" id="c-blended">—</div>
+          <div class="text-xs text-gray-500 mt-0.5">Blended</div>
+        </div>
+      </div>
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Project Management</h3>
+          <button onclick="exportTeamData('campaign')" class="btn btn-ghost btn-sm"><i class="fas fa-file-csv"></i> Export</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Project</th><th>CID</th><th>DID</th><th>Scope</th><th>Type</th><th>Target</th><th>CPL</th><th>Disc.</th><th>Revenue</th><th>Created</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="campaign-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DATABASE ===== -->
+    <div id="view-database" class="view-section hidden">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-2xl font-bold">Database Team Portal</h1>
+        <button onclick="openModal('database')" class="btn btn-primary"><i class="fas fa-plus"></i> Upload Batch</button>
+      </div>
+      <div id="search-database" class="mb-4"></div>
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Upload History</h3>
+          <button onclick="exportTeamData('database')" class="btn btn-ghost btn-sm"><i class="fas fa-file-csv"></i> Export</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Project</th><th>CID</th><th>DID</th><th>Target</th><th>Batches</th><th>Total</th><th>Source</th><th>Comments</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="database-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCRUBBING ===== -->
+    <div id="view-scrubbing" class="view-section hidden">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-2xl font-bold">Scrubbing Team Portal</h1>
+        <button onclick="openModal('scrubbing')" class="btn btn-primary"><i class="fas fa-plus"></i> Process Leads</button>
+      </div>
+      <div id="search-scrubbing" class="mb-4"></div>
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Processing History</h3>
+          <button onclick="exportTeamData('scrubbing')" class="btn btn-ghost btn-sm"><i class="fas fa-file-csv"></i> Export</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Project</th><th>CID</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Rate</th><th>Status</th><th>Comments</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="scrubbing-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TV ===== -->
+    <div id="view-tv" class="view-section hidden">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-2xl font-bold">Tele-Verification Portal</h1>
+        <button onclick="openModal('tv')" class="btn btn-primary"><i class="fas fa-plus"></i> Add Call Data</button>
+      </div>
+      <div id="search-tv" class="mb-4"></div>
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Verification Records</h3>
+          <button onclick="exportTeamData('tv')" class="btn btn-ghost btn-sm"><i class="fas fa-file-csv"></i> Export</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Project</th><th>CID</th><th>Called</th><th>Verified</th><th>Disposition</th><th>Comments</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="tv-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== QC ===== -->
+    <div id="view-qc" class="view-section hidden">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-2xl font-bold">Scrub QC Portal</h1>
+        <button onclick="openModal('qc')" class="btn btn-primary"><i class="fas fa-plus"></i> Update QC</button>
+      </div>
+      <div id="search-qc" class="mb-4"></div>
+      <div class="grid grid-cols-3 gap-4 mb-5">
+        <div class="card p-4 border-l-4 border-red-500">
+          <div class="text-2xl font-bold text-red-600" id="qc-high">—</div>
+          <div class="text-xs text-gray-500">High Priority</div>
+        </div>
+        <div class="card p-4 border-l-4 border-amber-500">
+          <div class="text-2xl font-bold text-amber-600" id="qc-medium">—</div>
+          <div class="text-xs text-gray-500">Medium Priority</div>
+        </div>
+        <div class="card p-4 border-l-4 border-blue-500">
+          <div class="text-2xl font-bold text-blue-600" id="qc-low">—</div>
+          <div class="text-xs text-gray-500">Low Priority</div>
+        </div>
+      </div>
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">QC Queue</h3>
+          <button onclick="exportTeamData('qc')" class="btn btn-ghost btn-sm"><i class="fas fa-file-csv"></i> Export</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Project</th><th>CID</th><th>Email Received</th><th>Status</th><th>Priority</th><th>Accepted</th><th>Rejected</th><th>Comments</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="qc-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DELIVERY ===== -->
+    <div id="view-delivery" class="view-section hidden">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-2xl font-bold">Delivery Team Portal</h1>
+        <button onclick="openModal('delivery')" class="btn btn-primary"><i class="fas fa-plus"></i> Record Delivery</button>
+      </div>
+      <div id="search-delivery" class="mb-4"></div>
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Delivery History</h3>
+          <button onclick="exportTeamData('delivery')" class="btn btn-ghost btn-sm"><i class="fas fa-file-csv"></i> Export</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Project</th><th>CID</th><th>Delivered</th><th>Rejected</th><th>Rejection %</th><th>Comments</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="delivery-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AUDIT (WFM) ===== -->
+    <div id="view-audit" class="view-section hidden">
+      <h1 class="text-2xl font-bold mb-6">Audit Trail</h1>
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold text-sm">Activity History</h3>
+          <div class="flex gap-2">
+            <select id="audit-filter-wfm" onchange="renderAuditLogs()" class="form-input text-xs py-1.5 w-36">
+              <option value="all">All Teams</option>
+              <option value="admin">Admin</option>
+              <option value="campaign">Campaign</option>
+              <option value="database">Database</option>
+              <option value="scrub">Scrubbing</option>
+              <option value="tv">TV</option>
+              <option value="qc">QC</option>
+              <option value="delivery">Delivery</option>
+            </select>
+            <button onclick="doClearAuditLogs()" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+        <div id="audit-logs-wfm" class="space-y-1 max-h-96 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- ===== PROFILE ===== -->
+    <div id="view-profile" class="view-section hidden">
+      <h1 class="text-2xl font-bold mb-6">Profile Settings</h1>
+      <div class="max-w-xl space-y-5">
+        <div class="card p-6">
+          <h3 class="font-semibold text-sm mb-4">Account Information</h3>
+          <div class="space-y-3">
+            <div class="flex justify-between py-2 border-b border-gray-100">
+              <span class="text-sm text-gray-500">Team</span>
+              <span id="prof-team" class="text-sm font-medium capitalize">—</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-gray-100">
+              <span class="text-sm text-gray-500">Username</span>
+              <span id="prof-user" class="text-sm font-medium">—</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-gray-100">
+              <span class="text-sm text-gray-500">Role</span>
+              <span id="prof-role" class="text-sm font-medium">—</span>
+            </div>
+            <div class="flex justify-between py-2">
+              <span class="text-sm text-gray-500">Last Login</span>
+              <span id="prof-login" class="text-sm font-medium">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-6">
+          <h3 class="font-semibold text-sm mb-4">Change Password</h3>
+          <div class="space-y-3">
+            <div>
+              <label>Current Password</label>
+              <input id="prof-curr-pw" class="form-input" type="password">
+            </div>
+            <div>
+              <label>New Password</label>
+              <input id="prof-new-pw" class="form-input" type="password">
+            </div>
+            <div>
+              <label>Confirm New Password</label>
+              <input id="prof-conf-pw" class="form-input" type="password">
+            </div>
+            <div id="prof-pw-err" class="hidden text-red-600 text-sm bg-red-50 rounded p-2"></div>
+            <button onclick="saveProfilePassword()" class="btn btn-primary w-full justify-center">Update Password</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Data Entry Modal -->
+<div id="data-modal" class="modal-bg hidden">
+  <div class="modal-box">
+    <div class="flex justify-between items-center p-6 border-b border-gray-100">
+      <h2 id="modal-title" class="text-lg font-bold">Entry</h2>
+      <button onclick="closeModal()" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+    <div id="modal-body" class="p-6 space-y-4"></div>
+    <div class="flex gap-3 p-6 border-t border-gray-100">
+      <button onclick="closeModal()" class="btn btn-ghost flex-1 justify-center">Cancel</button>
+      <button id="modal-save-btn" onclick="submitModal()" class="btn btn-primary flex-1 justify-center">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add User Modal -->
+<div id="add-user-modal" class="modal-bg hidden">
+  <div class="modal-box max-w-md">
+    <div class="flex justify-between items-center p-6 border-b border-gray-100">
+      <h2 class="text-lg font-bold">Add New User</h2>
+      <button onclick="closeAddUserModal()" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+    <div class="p-6 space-y-4">
+      <div>
+        <label>Team</label>
+        <select id="new-user-team" class="form-input">
+          <option value="campaign">Campaign Team</option>
+          <option value="database">Database Team</option>
+          <option value="scrub">Scrubbing Team</option>
+          <option value="tv">Tele-Verification Team</option>
+          <option value="qc">Scrub QC Team</option>
+          <option value="delivery">Delivery Team</option>
+          <option value="wfm">WFM Manager</option>
+        </select>
+      </div>
+      <div>
+        <label>Username</label>
+        <input id="new-user-name" class="form-input" placeholder="Unique username">
+      </div>
+      <div>
+        <label>Allowed IP Addresses <span class="text-gray-400">(comma separated, leave empty for no restriction)</span></label>
+        <input id="new-user-ip" class="form-input" placeholder="192.168.1.1, 10.0.0.1">
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
+        <i class="fas fa-info-circle mr-1"></i> Initial password: <strong>12341234</strong> (user must change on first login)
+      </div>
+      <div id="add-user-err" class="hidden text-red-600 text-sm bg-red-50 rounded p-2"></div>
+      <button onclick="submitAddUser()" class="btn btn-primary w-full justify-center">Add User</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// SUPABASE SETUP
+// ============================================================
+let sb = null;
+
+function initSupabase() {
+  const url = localStorage.getItem('lf_sb_url') || '';
+  const key = localStorage.getItem('lf_sb_key') || '';
+  if (!url || !key) return false;
+  sb = supabase.createClient(url, key);
+  return true;
+}
+
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { alert('Please enter both URL and key'); return; }
+  localStorage.setItem('lf_sb_url', url);
+  localStorage.setItem('lf_sb_key', key);
+  location.reload();
+}
+
+function showConfig() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('config-screen').classList.remove('hidden');
+  document.getElementById('cfg-url').value = localStorage.getItem('lf_sb_url') || '';
+  document.getElementById('cfg-key').value = localStorage.getItem('lf_sb_key') || '';
+}
+
+// ============================================================
+// APP STATE
+// ============================================================
+const S = {
+  user: null,         // { username, team, ... }
+  projects: [],
+  dbEntries: [],
+  scrubEntries: [],
+  tvEntries: [],
+  qcEntries: [],
+  delivEntries: [],
+  auditLogs: [],
+  allUsers: [],
+  modal: { type: null, editId: null, editProjectId: null }
+};
+
+const TEAM_ROLES = {
+  admin: 'System Administrator', campaign: 'Campaign Team',
+  database: 'Database Team', scrub: 'Scrubbing Team',
+  tv: 'Tele-Verification Team', qc: 'Scrub QC Team',
+  delivery: 'Delivery Team', wfm: 'WFM Manager'
+};
+
+const TEAM_ACCESS = {
+  admin: ['admin', 'dashboard', 'profile'],
+  campaign: ['campaign', 'dashboard', 'profile'],
+  database: ['database', 'dashboard', 'profile'],
+  scrub: ['scrubbing', 'dashboard', 'profile'],
+  tv: ['tv', 'dashboard', 'profile'],
+  qc: ['qc', 'dashboard', 'profile'],
+  delivery: ['delivery', 'dashboard', 'profile'],
+  wfm: ['dashboard', 'campaign', 'database', 'scrubbing', 'tv', 'qc', 'delivery', 'audit', 'profile']
+};
+
+const NAV_ITEMS = [
+  { id: 'dashboard',  icon: 'fa-chart-pie',         label: 'Dashboard' },
+  { id: 'admin',      icon: 'fa-shield-halved',      label: 'Administration' },
+  { id: 'campaign',   icon: 'fa-bullhorn',           label: 'Campaign Team' },
+  { id: 'database',   icon: 'fa-database',           label: 'Database Team' },
+  { id: 'scrubbing',  icon: 'fa-filter',             label: 'Scrubbing Team' },
+  { id: 'tv',         icon: 'fa-phone',              label: 'Tele-Verification' },
+  { id: 'qc',         icon: 'fa-circle-check',       label: 'Scrub QC' },
+  { id: 'delivery',   icon: 'fa-paper-plane',        label: 'Delivery Team' },
+  { id: 'audit',      icon: 'fa-clock-rotate-left',  label: 'Audit Logs' },
+];
+
+// ============================================================
+// AUTH
+// ============================================================
+async function doLogin() {
+  const team  = document.getElementById('login-team').value;
+  const uname = document.getElementById('login-user').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-err');
+  errEl.classList.add('hidden');
+
+  if (!team || !uname || !pass) { return showLoginErr('All fields are required'); }
+
+  // Strict: username must equal team (or be an existing multi-user)
+  if (uname.toLowerCase() !== team.toLowerCase()) {
+    return showLoginErr(`Only the ${team} team member can log in here. Username must match team.`);
+  }
+
+  loading(true);
+  try {
+    const { data, error } = await sb.from('lf_users').select('*').eq('username', uname).single();
+    if (error || !data) { loading(false); return showLoginErr('User not found'); }
+
+    if (data.team !== team) { loading(false); return showLoginErr('User does not belong to selected team'); }
+
+    // IP check
+    if (data.allowed_ips && data.allowed_ips.length > 0) {
+      // In production, compare against server-side IP
+      // Client-side: skip (enforced by backend or middleware)
+    }
+
+    if (data.password_hash !== pass) { loading(false); return showLoginErr('Incorrect password'); }
+
+    // Update last login
+    await sb.from('lf_users').update({ last_login: new Date().toISOString() }).eq('username', uname);
+    await addAuditLog(team, uname, `User ${uname} logged in`);
+
+    S.user = { ...data };
+
+    // First login - force password change
+    if (!data.password_changed && pass === '12341234') {
+      loading(false);
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('pwchange-modal').classList.remove('hidden');
+      return;
+    }
+
+    await completeLogin();
+  } catch(e) {
+    loading(false);
+    showLoginErr('Connection error. Check Supabase config.');
+  }
+}
+
+function showLoginErr(msg) {
+  const el = document.getElementById('login-err');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+async function submitPwChange() {
+  const curr = document.getElementById('pw-current').value;
+  const nw   = document.getElementById('pw-new').value;
+  const conf = document.getElementById('pw-confirm').value;
+  const err  = document.getElementById('pwchange-err');
+  err.classList.add('hidden');
+
+  if (curr !== S.user.password_hash) { err.textContent = 'Current password incorrect'; err.classList.remove('hidden'); return; }
+  if (nw.length < 6) { err.textContent = 'Min 6 characters'; err.classList.remove('hidden'); return; }
+  if (nw !== conf) { err.textContent = 'Passwords do not match'; err.classList.remove('hidden'); return; }
+
+  loading(true);
+  await sb.from('lf_users').update({ password_hash: nw, password_changed: true }).eq('username', S.user.username);
+  S.user.password_hash = nw;
+  S.user.password_changed = true;
+  await addAuditLog(S.user.team, S.user.username, 'Password changed on first login');
+  document.getElementById('pwchange-modal').classList.add('hidden');
+  toast('Password updated!', 'success');
+  await completeLogin();
+}
+
+function checkStrength() {
+  const p = document.getElementById('pw-new').value;
+  let s = 0;
+  if (p.length >= 6) s++;
+  if (p.length >= 10) s++;
+  if (/[A-Z]/.test(p)) s++;
+  if (/[0-9]/.test(p)) s++;
+  if (/[^A-Za-z0-9]/.test(p)) s++;
+  const cols = ['bg-red-500','bg-orange-500','bg-yellow-500','bg-blue-500','bg-green-500'];
+  const labs = ['Very Weak','Weak','Fair','Good','Strong'];
+  const i = Math.min(s, 4);
+  document.getElementById('strength-bar').className = `strength-bar ${cols[i]}`;
+  document.getElementById('strength-bar').style.width = `${(i+1)*20}%`;
+  document.getElementById('strength-text').textContent = `Strength: ${labs[i]}`;
+}
+
+async function completeLogin() {
+  loading(true);
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('user-role-display').textContent = TEAM_ROLES[S.user.team] || S.user.team;
+
+  buildNav();
+  await loadAllData();
+  loading(false);
+
+  const firstView = (TEAM_ACCESS[S.user.team] || ['dashboard'])[0];
+  switchView(firstView);
+  updateLastUpdate();
+  toast(`Welcome, ${TEAM_ROLES[S.user.team]}!`, 'success');
+}
+
+async function doLogout() {
+  if (S.user) await addAuditLog(S.user.team, S.user.username, `User ${S.user.username} logged out`);
+  S.user = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-err').classList.add('hidden');
+}
+
+// ============================================================
+// DATA LOADING
+// ============================================================
+async function loadAllData() {
+  const [proj, db, scrub, tv, qc, deliv, audit, users] = await Promise.all([
+    sb.from('lf_projects').select('*').order('created_at', {ascending: false}),
+    sb.from('lf_database_entries').select('*, lf_projects(client_name, project_name, cid, did)').order('created_at', {ascending: false}),
+    sb.from('lf_scrubbing_entries').select('*, lf_projects(client_name, project_name, cid, did)').order('created_at', {ascending: false}),
+    sb.from('lf_tv_entries').select('*, lf_projects(client_name, project_name, cid, did)').order('created_at', {ascending: false}),
+    sb.from('lf_qc_entries').select('*, lf_projects(client_name, project_name, cid, did)').order('created_at', {ascending: false}),
+    sb.from('lf_delivery_entries').select('*, lf_projects(client_name, project_name, cid, did)').order('created_at', {ascending: false}),
+    sb.from('lf_audit_logs').select('*').order('created_at', {ascending: false}).limit(200),
+    sb.from('lf_users').select('id, username, team, password_changed, allowed_ips, last_login, created_at').order('created_at')
+  ]);
+
+  S.projects    = proj.data || [];
+  S.dbEntries   = (db.data || []).map(e => ({...e, clientName: e.lf_projects?.client_name, projectName: e.lf_projects?.project_name, cid: e.lf_projects?.cid, did: e.lf_projects?.did}));
+  S.scrubEntries = (scrub.data || []).map(e => ({...e, clientName: e.lf_projects?.client_name, projectName: e.lf_projects?.project_name, cid: e.lf_projects?.cid}));
+  S.tvEntries   = (tv.data || []).map(e => ({...e, clientName: e.lf_projects?.client_name, projectName: e.lf_projects?.project_name, cid: e.lf_projects?.cid}));
+  S.qcEntries   = (qc.data || []).map(e => ({...e, clientName: e.lf_projects?.client_name, projectName: e.lf_projects?.project_name, cid: e.lf_projects?.cid}));
+  S.delivEntries = (deliv.data || []).map(e => ({...e, clientName: e.lf_projects?.client_name, projectName: e.lf_projects?.project_name, cid: e.lf_projects?.cid}));
+  S.auditLogs   = audit.data || [];
+  S.allUsers    = users.data || [];
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function buildNav() {
+  const menu = document.getElementById('nav-menu');
+  menu.innerHTML = '';
+  const access = TEAM_ACCESS[S.user.team] || ['dashboard'];
+  NAV_ITEMS.forEach(item => {
+    if (!access.includes(item.id)) return;
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.id = `nav-${item.id}`;
+    btn.innerHTML = `<i class="fas ${item.icon} w-4 text-center"></i> ${item.label}`;
+    btn.onclick = () => switchView(item.id);
+    menu.appendChild(btn);
+  });
+}
+
+function switchView(view) {
+  document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  const viewEl = document.getElementById(`view-${view}`);
+  if (viewEl) viewEl.classList.remove('hidden');
+  const navEl = document.getElementById(`nav-${view}`);
+  if (navEl) navEl.classList.add('active');
+  renderCurrentView(view);
+}
+
+function renderCurrentView(view) {
+  switch(view) {
+    case 'dashboard':  renderDashboard(); break;
+    case 'admin':      renderAdmin(); break;
+    case 'campaign':   renderCampaign(); break;
+    case 'database':   renderDatabase(); break;
+    case 'scrubbing':  renderScrubbing(); break;
+    case 'tv':         renderTV(); break;
+    case 'qc':         renderQC(); break;
+    case 'delivery':   renderDelivery(); break;
+    case 'audit':      renderAuditLogs(); break;
+    case 'profile':    renderProfile(); break;
+  }
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const totalDB = S.dbEntries.reduce((s,e) => s + (e.total_batches||0), 0);
+  const totalDel = S.delivEntries.reduce((s,e) => s + (e.final_delivered||0), 0);
+  const conv = totalDB > 0 ? ((totalDel/totalDB)*100).toFixed(1) : '0.0';
+  const pendQC = S.qcEntries.filter(e => e.qc_status === 'Pending' || e.qc_status === 'WIP').length;
+  const totalRev = S.projects.reduce((s,p) => s + (parseFloat(p.revenue)||0), 0);
+
+  setText('kpi-projects', S.projects.length);
+  setText('kpi-database', totalDB.toLocaleString());
+  setText('kpi-conversion', conv + '%');
+  setText('kpi-pending', pendQC);
+  setText('kpi-revenue', '$' + totalRev.toLocaleString('en-US', {maximumFractionDigits:0}));
+  setText('kpi-campaigns', S.projects.length);
+
+  // Next DID/CID from counters
+  sb.from('lf_counters').select('*').then(({data}) => {
+    const didRow = (data||[]).find(r => r.name === 'did');
+    if (didRow) setText('kpi-next-did', `DID-${didRow.value}`);
+  });
+
+  // Funnel
+  const fData = [
+    { label: 'Database', count: totalDB, color: '#3b82f6' },
+    { label: 'Scrubbing', count: S.scrubEntries.reduce((s,e)=>s+(e.accepted||0),0), color: '#f59e0b' },
+    { label: 'TV Verified', count: S.tvEntries.reduce((s,e)=>s+(e.verified_count||0),0), color: '#10b981' },
+    { label: 'QC Complete', count: S.qcEntries.filter(e=>e.qc_status==='Completed').reduce((s,e)=>s+(e.total_count||0),0), color: '#ef4444' },
+    { label: 'Delivered', count: totalDel, color: '#8b5cf6' },
+  ];
+  const maxC = Math.max(...fData.map(d=>d.count), 1);
+  const fc = document.getElementById('funnel-container');
+  fc.innerHTML = fData.map((d, i) => {
+    const w = Math.max((d.count/maxC)*100, 15);
+    const rate = i > 0 && fData[i-1].count > 0 ? ((d.count/fData[i-1].count)*100).toFixed(0)+'%' : '—';
+    return `<div class="funnel-bar" style="width:${w}%; margin-left:${i*1.5}%; background:${d.color}">
+      <span class="font-semibold">${d.label} · ${d.count.toLocaleString()}</span>
+      <span class="font-bold text-lg">${rate}</span>
+    </div>`;
+  }).join('');
+
+  filterDashProjects();
+}
+
+function filterDashProjects() {
+  const term = (document.getElementById('project-search')?.value||'').toLowerCase();
+  const sf = document.getElementById('status-filter')?.value || 'all';
+  const tbody = document.getElementById('dash-projects-tbody');
+  if (!tbody) return;
+
+  let rows = S.projects.filter(p => {
+    if (term && !`${p.client_name} ${p.project_name} ${p.cid} ${p.did}`.toLowerCase().includes(term)) return false;
+    const db_ = S.dbEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.total_batches||0),0);
+    const del_ = S.delivEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.final_delivered||0),0);
+    const qc_ = S.qcEntries.find(e=>e.project_id===p.id);
+    let st = 'pending';
+    if (del_ > 0) st = 'completed';
+    else if (qc_?.qc_status === 'Completed') st = 'wip';
+    if (sf !== 'all' && sf !== st) return false;
+    return true;
+  });
+
+  tbody.innerHTML = rows.map(p => {
+    const db_ = S.dbEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.total_batches||0),0);
+    const sc_ = S.scrubEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.accepted||0),0);
+    const tv_ = S.tvEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.verified_count||0),0);
+    const qc_ = S.qcEntries.find(e=>e.project_id===p.id);
+    const del_ = S.delivEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.final_delivered||0),0);
+    const prog = p.target > 0 ? Math.min((del_/p.target)*100, 100).toFixed(1) : 0;
+    const qcBadge = qc_ ? statusBadge(qc_.qc_status) : statusBadge('Pending');
+    return `<tr>
+      <td class="font-medium">${esc(p.client_name)}</td>
+      <td class="font-medium">${esc(p.project_name)}</td>
+      <td class="mono">${esc(p.cid)}</td>
+      <td class="mono">${esc(p.did)}</td>
+      <td>${typeBadge(p.project_type)}</td>
+      <td class="text-right">${(p.target||0).toLocaleString()}</td>
+      <td class="text-right">$${p.cpl||0}</td>
+      <td class="text-right font-semibold text-green-600">$${(parseFloat(p.revenue)||0).toLocaleString('en-US',{minimumFractionDigits:0})}</td>
+      <td class="text-right text-blue-600 font-medium">${db_.toLocaleString()}</td>
+      <td class="text-right text-amber-600 font-medium">${sc_.toLocaleString()}</td>
+      <td class="text-right text-emerald-600 font-medium">${tv_.toLocaleString()}</td>
+      <td>${qcBadge}</td>
+      <td class="text-right text-purple-600 font-medium">${del_.toLocaleString()}</td>
+      <td>
+        <div class="progress-bar w-20"><div class="progress-fill" style="width:${prog}%"></div></div>
+        <div class="text-xs text-gray-400 mt-0.5">${prog}%</div>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="14" class="text-center text-gray-400 py-8">No projects found</td></tr>';
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+function renderAdmin() {
+  const users = S.allUsers;
+  setText('adm-total', users.length);
+  setText('adm-changed', users.filter(u=>u.password_changed).length);
+  setText('adm-ip', users.filter(u=>u.allowed_ips&&u.allowed_ips.length>0).length);
+
+  const tbody = document.getElementById('adm-users-tbody');
+  tbody.innerHTML = users.map(u => `<tr>
+    <td>${teamBadge(u.team)}</td>
+    <td class="font-medium">${esc(u.username)}</td>
+    <td>${u.password_changed ? '<span class="badge badge-green">Changed</span>' : '<span class="badge badge-amber">Default</span>'}</td>
+    <td class="text-xs text-gray-500">${u.allowed_ips&&u.allowed_ips.length>0 ? u.allowed_ips.join(', ') : '<span class="text-gray-300">None</span>'}</td>
+    <td class="text-xs text-gray-500">${u.last_login ? fmtDate(u.last_login) : 'Never'}</td>
+    <td>
+      <button onclick="resetPw('${u.username}')" class="btn btn-ghost btn-sm mr-1" title="Reset password"><i class="fas fa-key text-amber-600"></i></button>
+      ${u.username !== 'admin' ? `<button onclick="deleteUser('${u.username}')" class="btn btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>` : ''}
+    </td>
+  </tr>`).join('') || '<tr><td colspan="6" class="text-center text-gray-400 py-6">No users</td></tr>';
+
+  renderAuditLogs();
+}
+
+async function resetPw(username) {
+  if (!confirm(`Reset password for ${username} to 12341234?`)) return;
+  loading(true);
+  await sb.from('lf_users').update({ password_hash: '12341234', password_changed: false }).eq('username', username);
+  await addAuditLog('admin', S.user.username, `Reset password for user: ${username}`);
+  await loadAllData();
+  loading(false);
+  toast(`Password reset for ${username}`, 'success');
+  renderAdmin();
+}
+
+async function deleteUser(username) {
+  if (!confirm(`Delete user ${username}?`)) return;
+  loading(true);
+  await sb.from('lf_users').delete().eq('username', username);
+  await addAuditLog('admin', S.user.username, `Deleted user: ${username}`);
+  await loadAllData();
+  loading(false);
+  toast(`User ${username} deleted`, 'success');
+  renderAdmin();
+}
+
+function openAddUserModal() {
+  document.getElementById('add-user-modal').classList.remove('hidden');
+  document.getElementById('add-user-err').classList.add('hidden');
+  document.getElementById('new-user-name').value = '';
+  document.getElementById('new-user-ip').value = '';
+}
+
+function closeAddUserModal() {
+  document.getElementById('add-user-modal').classList.add('hidden');
+}
+
+async function submitAddUser() {
+  const team = document.getElementById('new-user-team').value;
+  const uname = document.getElementById('new-user-name').value.trim();
+  const ips = document.getElementById('new-user-ip').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const err = document.getElementById('add-user-err');
+  err.classList.add('hidden');
+
+  if (!uname) { err.textContent = 'Username required'; err.classList.remove('hidden'); return; }
+
+  loading(true);
+  const { error } = await sb.from('lf_users').insert({
+    username: uname, team,
+    password_hash: '12341234', password_changed: false,
+    allowed_ips: ips
+  });
+  if (error) {
+    loading(false);
+    err.textContent = error.message || 'Failed to create user';
+    err.classList.remove('hidden');
+    return;
+  }
+  await addAuditLog('admin', S.user.username, `Created user: ${uname} for ${team}`);
+  await loadAllData();
+  loading(false);
+  closeAddUserModal();
+  toast(`User ${uname} created`, 'success');
+  renderAdmin();
+}
+
+// ============================================================
+// SEARCH
+// ============================================================
+function buildTeamSearch(viewId) {
+  const container = document.getElementById(`search-${viewId}`);
+  if (!container) return;
+  if (container.querySelector('input')) return; // already built
+  container.innerHTML = `<div class="card p-3 flex gap-3">
+    <div class="relative flex-1">
+      <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+      <input id="search-${viewId}-input" oninput="filterTeamView('${viewId}')" placeholder="Search by Client, Project, CID, or DID…" class="form-input pl-9">
+    </div>
+    <button onclick="clearTeamSearch('${viewId}')" class="btn btn-ghost btn-sm"><i class="fas fa-xmark"></i></button>
+  </div>`;
+}
+
+function getTeamSearch(viewId) {
+  const el = document.getElementById(`search-${viewId}-input`);
+  return el ? el.value.toLowerCase() : '';
+}
+
+function clearTeamSearch(viewId) {
+  const el = document.getElementById(`search-${viewId}-input`);
+  if (el) el.value = '';
+  filterTeamView(viewId);
+}
+
+function filterTeamView(viewId) {
+  switch(viewId) {
+    case 'campaign': renderCampaign(); break;
+    case 'database': renderDatabase(); break;
+    case 'scrubbing': renderScrubbing(); break;
+    case 'tv': renderTV(); break;
+    case 'qc': renderQC(); break;
+    case 'delivery': renderDelivery(); break;
+  }
+}
+
+function matchSearch(entry, term) {
+  if (!term) return true;
+  return (entry.clientName||'').toLowerCase().includes(term) ||
+         (entry.projectName||'').toLowerCase().includes(term) ||
+         (entry.cid||'').toLowerCase().includes(term) ||
+         (entry.did||entry.project_id||'').toString().toLowerCase().includes(term);
+}
+
+function handleGlobalSearch() {
+  const term = document.getElementById('global-search').value.toLowerCase().trim();
+  const res = document.getElementById('search-results');
+  const content = document.getElementById('search-results-content');
+
+  if (!term) { res.classList.add('hidden'); filterDashProjects(); return; }
+
+  const matches = S.projects.filter(p =>
+    (p.client_name||'').toLowerCase().includes(term) ||
+    (p.project_name||'').toLowerCase().includes(term) ||
+    (p.cid||'').toLowerCase().includes(term) ||
+    (p.did||'').toLowerCase().includes(term)
+  );
+
+  content.innerHTML = matches.length === 0
+    ? '<p class="text-gray-400 text-sm text-center py-3">No projects found</p>'
+    : matches.map(p => `
+      <div class="flex justify-between items-center p-2 rounded-lg hover:bg-gray-50 cursor-pointer" onclick="document.getElementById('project-search').value='${esc(p.project_name)}';filterDashProjects()">
+        <div>
+          <div class="font-medium text-sm">${esc(p.project_name)}</div>
+          <div class="text-xs text-gray-500">${esc(p.client_name)}</div>
+        </div>
+        <div class="text-right text-xs">
+          <div class="mono text-indigo-600">${esc(p.cid)}</div>
+          <div class="mono text-gray-400">${esc(p.did)}</div>
+        </div>
+      </div>`).join('');
+
+  res.classList.remove('hidden');
+  filterDashProjects();
+}
+
+function clearGlobalSearch() {
+  document.getElementById('global-search').value = '';
+  document.getElementById('search-results').classList.add('hidden');
+  filterDashProjects();
+}
+
+// ============================================================
+// TEAM VIEWS
+// ============================================================
+function renderCampaign() {
+  buildTeamSearch('campaign');
+  const term = getTeamSearch('campaign');
+  setText('c-total', S.projects.length);
+  setText('c-voice', S.projects.filter(p=>p.project_type==='voice').length);
+  setText('c-appt', S.projects.filter(p=>p.project_type==='appt').length);
+  setText('c-blended', S.projects.filter(p=>p.project_type==='blended').length);
+
+  const canEdit = ['campaign','wfm','admin'].includes(S.user.team);
+  const filtered = S.projects.filter(p =>
+    !term || `${p.client_name} ${p.project_name} ${p.cid} ${p.did}`.toLowerCase().includes(term)
+  );
+  const tbody = document.getElementById('campaign-tbody');
+  tbody.innerHTML = filtered.map(p => `<tr>
+    <td class="font-medium">${esc(p.client_name)}</td>
+    <td class="font-medium">${esc(p.project_name)}</td>
+    <td class="mono text-xs">${esc(p.cid)}</td>
+    <td class="mono text-xs">${esc(p.did)}</td>
+    <td class="text-xs text-gray-500 max-w-xs" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(p.scope||'')}">${esc(p.scope||'—')}</td>
+    <td>${typeBadge(p.project_type)}</td>
+    <td class="text-right">${(p.target||0).toLocaleString()}</td>
+    <td class="text-right">$${parseFloat(p.cpl||0).toFixed(2)}</td>
+    <td class="text-right">${p.discount||0}%</td>
+    <td class="text-right font-bold text-green-600">$${(parseFloat(p.revenue)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+    <td class="text-xs text-gray-400">${fmtDate(p.created_at)}</td>
+    <td>${canEdit ? `
+      <button onclick="editCampaignEntry('${p.id}')" class="btn btn-ghost btn-sm mr-1"><i class="fas fa-pen text-blue-600"></i></button>
+      <button onclick="deleteCampaignEntry('${p.id}')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>` : '—'}
+    </td>
+  </tr>`).join('') || emptyRow(12);
+}
+
+function renderDatabase() {
+  buildTeamSearch('database');
+  const term = getTeamSearch('database');
+  const canEdit = ['database','wfm','admin'].includes(S.user.team);
+  const filtered = S.dbEntries.filter(e => matchSearch(e, term));
+  const tbody = document.getElementById('database-tbody');
+  tbody.innerHTML = filtered.map(e => `<tr>
+    <td class="font-medium">${esc(e.clientName||'')}</td>
+    <td>${esc(e.projectName||'')}</td>
+    <td class="mono text-xs">${esc(e.cid||'')}</td>
+    <td class="mono text-xs">${esc(e.did||'')}</td>
+    <td class="text-right">${(e.total_batches||0).toLocaleString()}</td>
+    <td class="text-xs text-gray-500">${[e.batch1,e.batch2,e.batch3,e.batch4,e.batch5].map((b,i)=>b?`B${i+1}:${b}`:'').filter(Boolean).join(' · ')}</td>
+    <td class="font-bold text-indigo-600">${(e.total_batches||0).toLocaleString()}</td>
+    <td>${esc(e.source||'')}</td>
+    <td class="text-xs text-gray-500 max-w-xs" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.comments||'')}</td>
+    <td class="text-xs text-gray-400">${fmtDate(e.created_at)}</td>
+    <td>${canEdit ? `
+      <button onclick="editEntry('database','${e.id}')" class="btn btn-ghost btn-sm mr-1"><i class="fas fa-pen text-blue-600"></i></button>
+      <button onclick="deleteEntry('database','${e.id}')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>` : '—'}
+    </td>
+  </tr>`).join('') || emptyRow(11);
+}
+
+function renderScrubbing() {
+  buildTeamSearch('scrubbing');
+  const term = getTeamSearch('scrubbing');
+  const canEdit = ['scrub','wfm','admin'].includes(S.user.team);
+  const filtered = S.scrubEntries.filter(e => matchSearch(e, term));
+  const tbody = document.getElementById('scrubbing-tbody');
+  tbody.innerHTML = filtered.map(e => `<tr>
+    <td class="font-medium">${esc(e.clientName||'')}</td>
+    <td>${esc(e.projectName||'')}</td>
+    <td class="mono text-xs">${esc(e.cid||'')}</td>
+    <td class="text-right">${(e.total_received||0).toLocaleString()}</td>
+    <td class="text-right text-green-600 font-medium">${(e.accepted||0).toLocaleString()}</td>
+    <td class="text-right text-red-600 font-medium">${(e.rejected||0).toLocaleString()}</td>
+    <td><span class="text-xs font-semibold ${parseFloat(e.rejection_rate||0)>10?'text-red-600':'text-green-600'}">${e.rejection_rate||0}%</span></td>
+    <td><span class="badge ${e.qualification_status==='Accepted'?'badge-green':'badge-red'}">${e.qualification_status||''}</span></td>
+    <td class="text-xs text-gray-500 max-w-xs" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.comments||'')}</td>
+    <td class="text-xs text-gray-400">${fmtDate(e.created_at)}</td>
+    <td>${canEdit ? `
+      <button onclick="editEntry('scrubbing','${e.id}')" class="btn btn-ghost btn-sm mr-1"><i class="fas fa-pen text-blue-600"></i></button>
+      <button onclick="deleteEntry('scrubbing','${e.id}')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>` : '—'}
+    </td>
+  </tr>`).join('') || emptyRow(11);
+}
+
+function renderTV() {
+  buildTeamSearch('tv');
+  const term = getTeamSearch('tv');
+  const canEdit = ['tv','wfm','admin'].includes(S.user.team);
+  const filtered = S.tvEntries.filter(e => matchSearch(e, term));
+  const tbody = document.getElementById('tv-tbody');
+  tbody.innerHTML = filtered.map(e => `<tr>
+    <td class="font-medium">${esc(e.clientName||'')}</td>
+    <td>${esc(e.projectName||'')}</td>
+    <td class="mono text-xs">${esc(e.cid||'')}</td>
+    <td class="text-right">${(e.total_called||0).toLocaleString()}</td>
+    <td class="text-right text-green-600 font-medium">${(e.verified_count||0).toLocaleString()}</td>
+    <td>${dispositionBadge(e.disposition)}</td>
+    <td class="text-xs text-gray-500 max-w-xs" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.comments||'')}</td>
+    <td class="text-xs text-gray-400">${fmtDate(e.created_at)}</td>
+    <td>${canEdit ? `
+      <button onclick="editEntry('tv','${e.id}')" class="btn btn-ghost btn-sm mr-1"><i class="fas fa-pen text-blue-600"></i></button>
+      <button onclick="deleteEntry('tv','${e.id}')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>` : '—'}
+    </td>
+  </tr>`).join('') || emptyRow(9);
+}
+
+function renderQC() {
+  buildTeamSearch('qc');
+  const term = getTeamSearch('qc');
+  const canEdit = ['qc','wfm','admin'].includes(S.user.team);
+  setText('qc-high', S.qcEntries.filter(e=>e.priority==='High').length);
+  setText('qc-medium', S.qcEntries.filter(e=>e.priority==='Medium').length);
+  setText('qc-low', S.qcEntries.filter(e=>e.priority==='Low').length);
+  const filtered = S.qcEntries.filter(e => matchSearch(e, term));
+  const tbody = document.getElementById('qc-tbody');
+  tbody.innerHTML = filtered.map(e => `<tr>
+    <td class="font-medium">${esc(e.clientName||'')}</td>
+    <td>${esc(e.projectName||'')}</td>
+    <td class="mono text-xs">${esc(e.cid||'')}</td>
+    <td class="text-xs text-gray-500">${e.email_received ? fmtDate(e.email_received) : '—'}</td>
+    <td>${statusBadge(e.qc_status)}</td>
+    <td>${priorityBadge(e.priority)}</td>
+    <td class="text-right text-green-600 font-medium">${(e.accepted_count||0).toLocaleString()}</td>
+    <td class="text-right text-red-600 font-medium">${(e.rejected_count||0).toLocaleString()}</td>
+    <td class="text-xs text-gray-500 max-w-xs" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.comments||'')}</td>
+    <td>${canEdit ? `
+      <button onclick="editEntry('qc','${e.id}')" class="btn btn-ghost btn-sm mr-1"><i class="fas fa-pen text-blue-600"></i></button>
+      <button onclick="deleteEntry('qc','${e.id}')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>` : '—'}
+    </td>
+  </tr>`).join('') || emptyRow(10);
+}
+
+function renderDelivery() {
+  buildTeamSearch('delivery');
+  const term = getTeamSearch('delivery');
+  const canEdit = ['delivery','wfm','admin'].includes(S.user.team);
+  const filtered = S.delivEntries.filter(e => matchSearch(e, term));
+  const tbody = document.getElementById('delivery-tbody');
+  tbody.innerHTML = filtered.map(e => `<tr>
+    <td class="font-medium">${esc(e.clientName||'')}</td>
+    <td>${esc(e.projectName||'')}</td>
+    <td class="mono text-xs">${esc(e.cid||'')}</td>
+    <td class="text-right text-green-600 font-medium">${(e.final_delivered||0).toLocaleString()}</td>
+    <td class="text-right text-red-600 font-medium">${(e.rejected_leads||0).toLocaleString()}</td>
+    <td><span class="text-xs font-semibold ${parseFloat(e.rejection_percent||0)>5?'text-red-600':'text-green-600'}">${e.rejection_percent||0}%</span></td>
+    <td class="text-xs text-gray-500 max-w-xs" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.comments||'')}</td>
+    <td class="text-xs text-gray-400">${fmtDate(e.created_at)}</td>
+    <td>${canEdit ? `
+      <button onclick="editEntry('delivery','${e.id}')" class="btn btn-ghost btn-sm mr-1"><i class="fas fa-pen text-blue-600"></i></button>
+      <button onclick="deleteEntry('delivery','${e.id}')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>` : '—'}
+    </td>
+  </tr>`).join('') || emptyRow(9);
+}
+
+async function renderAuditLogs() {
+  if (!['admin','wfm'].includes(S.user?.team)) return;
+
+  const isAdmin = S.user.team === 'admin';
+  const filterId = isAdmin ? 'audit-filter-admin' : 'audit-filter-wfm';
+  const containerId = isAdmin ? 'audit-logs-admin' : 'audit-logs-wfm';
+  const filter = document.getElementById(filterId)?.value || 'all';
+
+  const { data } = await sb.from('lf_audit_logs').select('*').order('created_at', {ascending: false}).limit(200);
+  const logs = (data||[]).filter(l => filter === 'all' || l.team === filter);
+
+  const COLORS = {admin:'bg-gray-800 text-white',campaign:'bg-pink-600 text-white',database:'bg-blue-600 text-white',scrub:'bg-amber-500 text-white',tv:'bg-emerald-600 text-white',qc:'bg-red-600 text-white',delivery:'bg-purple-600 text-white',wfm:'bg-indigo-900 text-white',system:'bg-gray-500 text-white'};
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = logs.map(l => `
+    <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 hover:bg-gray-100">
+      <div class="flex items-center gap-2.5">
+        <span class="badge text-white text-xs ${COLORS[l.team]||'bg-gray-400'}">${(l.team||'').toUpperCase()}</span>
+        <span class="text-sm text-gray-700">${esc(l.action)}</span>
+      </div>
+      <span class="text-xs text-gray-400 whitespace-nowrap ml-4">${fmtDate(l.created_at)}</span>
+    </div>
+  `).join('') || '<p class="text-gray-400 text-center py-6 text-sm">No audit logs</p>';
+}
+
+async function doClearAuditLogs() {
+  if (!confirm('Clear all audit logs?')) return;
+  loading(true);
+  await sb.from('lf_audit_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  loading(false);
+  toast('Audit logs cleared', 'success');
+  renderAuditLogs();
+}
+
+// ============================================================
+// PROFILE
+// ============================================================
+function renderProfile() {
+  document.getElementById('prof-team').textContent = S.user.team;
+  document.getElementById('prof-user').textContent = S.user.username;
+  document.getElementById('prof-role').textContent = TEAM_ROLES[S.user.team] || S.user.team;
+  document.getElementById('prof-login').textContent = S.user.last_login ? fmtDate(S.user.last_login) : 'First login';
+}
+
+function openProfile() { switchView('profile'); }
+
+async function saveProfilePassword() {
+  const curr = document.getElementById('prof-curr-pw').value;
+  const nw   = document.getElementById('prof-new-pw').value;
+  const conf = document.getElementById('prof-conf-pw').value;
+  const err  = document.getElementById('prof-pw-err');
+  err.classList.add('hidden');
+
+  if (curr !== S.user.password_hash) { err.textContent = 'Current password incorrect'; err.classList.remove('hidden'); return; }
+  if (nw.length < 6) { err.textContent = 'Min 6 characters'; err.classList.remove('hidden'); return; }
+  if (nw !== conf) { err.textContent = 'Passwords do not match'; err.classList.remove('hidden'); return; }
+
+  loading(true);
+  await sb.from('lf_users').update({ password_hash: nw, password_changed: true }).eq('username', S.user.username);
+  S.user.password_hash = nw;
+  S.user.password_changed = true;
+  await addAuditLog(S.user.team, S.user.username, 'Password changed via profile settings');
+  loading(false);
+  ['prof-curr-pw','prof-new-pw','prof-conf-pw'].forEach(id => document.getElementById(id).value = '');
+  toast('Password updated successfully!', 'success');
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(type, editId = null) {
+  S.modal.type = type;
+  S.modal.editId = editId;
+  S.modal.editProjectId = null;
+
+  const modal = document.getElementById('data-modal');
+  const title = document.getElementById('modal-title');
+  const body  = document.getElementById('modal-body');
+  modal.classList.remove('hidden');
+  body.innerHTML = '';
+
+  const projectOptions = S.projects.map(p => `<option value="${p.id}">${esc(p.client_name)} – ${esc(p.project_name)} (${esc(p.did)})</option>`).join('');
+
+  let fields = '';
+  let titleText = '';
+
+  switch(type) {
+    case 'campaign':
+      titleText = editId ? 'Edit Project' : 'Create New Project';
+      fields = `
+        <div><label>Client Name *</label><input id="f-clientName" class="form-input"></div>
+        <div><label>Project Name *</label><input id="f-projectName" class="form-input"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>CID (auto)</label><input id="f-cid" class="form-input" readonly></div>
+          <div><label>DID (auto)</label><input id="f-did" class="form-input" readonly></div>
+        </div>
+        <div><label>Project Scope</label><textarea id="f-scope" class="form-input" rows="3"></textarea></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>Target Count *</label><input id="f-target" class="form-input" type="number" min="0" oninput="calcRevenue()"></div>
+          <div><label>CPL ($) *</label><input id="f-cpl" class="form-input" type="number" min="0" step="0.01" oninput="calcRevenue()"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>Discount (%)</label><input id="f-discount" class="form-input" type="number" min="0" max="100" value="0" oninput="calcRevenue()"></div>
+          <div><label>Project Type *</label><select id="f-projectType" class="form-input"><option value="voice">Voice</option><option value="non-voice">Non-Voice</option><option value="appt">Appt Setup</option><option value="blended">Blended</option></select></div>
+        </div>
+        <div><label>Revenue (auto-calculated)</label><input id="f-revenue" class="form-input" readonly value="$0.00"></div>`;
+      break;
+
+    case 'database':
+      titleText = editId ? 'Edit Database Entry' : 'Upload Database Batch';
+      fields = `
+        <div><label>Project *</label><select id="f-projectId" class="form-input" onchange="autofillProject()">${projectOptions}</select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>DID (auto)</label><input id="f-did" class="form-input" readonly></div>
+          <div><label>Target (auto)</label><input id="f-target" class="form-input" readonly></div>
+        </div>
+        <div class="grid grid-cols-5 gap-2">
+          ${[1,2,3,4,5].map(n=>`<div><label>Batch ${n}</label><input id="f-batch${n}" class="form-input" type="number" min="0" value="0"></div>`).join('')}
+        </div>
+        <div><label>Source</label><input id="f-source" class="form-input"></div>
+        <div><label>Comments</label><textarea id="f-comments" class="form-input" rows="2"></textarea></div>`;
+      break;
+
+    case 'scrubbing':
+      titleText = editId ? 'Edit Scrubbing Entry' : 'Process Scrubbing';
+      fields = `
+        <div><label>Project *</label><select id="f-projectId" class="form-input">${projectOptions}</select></div>
+        <div class="grid grid-cols-3 gap-3">
+          <div><label>Total Received *</label><input id="f-totalReceived" class="form-input" type="number" min="0"></div>
+          <div><label>Accepted *</label><input id="f-accepted" class="form-input" type="number" min="0"></div>
+          <div><label>Rejected *</label><input id="f-rejected" class="form-input" type="number" min="0"></div>
+        </div>
+        <div><label>Qualification Status</label><select id="f-qualificationStatus" class="form-input"><option>Accepted</option><option>Rejected</option></select></div>
+        <div><label>Comments</label><textarea id="f-comments" class="form-input" rows="2"></textarea></div>`;
+      break;
+
+    case 'tv':
+      titleText = editId ? 'Edit TV Entry' : 'Add Verification Data';
+      fields = `
+        <div><label>Project *</label><select id="f-projectId" class="form-input">${projectOptions}</select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>Total Called *</label><input id="f-totalCalled" class="form-input" type="number" min="0"></div>
+          <div><label>Verified Count *</label><input id="f-verifiedCount" class="form-input" type="number" min="0"></div>
+        </div>
+        <div><label>Disposition</label><select id="f-disposition" class="form-input">
+          <option>Interested</option><option>Not Interested</option><option>Callback</option><option>No Response</option><option>Invalid Number</option>
+        </select></div>
+        <div><label>Comments</label><textarea id="f-comments" class="form-input" rows="2"></textarea></div>`;
+      break;
+
+    case 'qc':
+      titleText = editId ? 'Edit QC Entry' : 'Update QC Status';
+      fields = `
+        <div><label>Project *</label><select id="f-projectId" class="form-input">${projectOptions}</select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>Email Received</label><input id="f-emailReceived" class="form-input" type="datetime-local"></div>
+          <div><label>Email Sent</label><input id="f-emailSent" class="form-input" type="datetime-local"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>QC Status</label><select id="f-qcStatus" class="form-input"><option>Pending</option><option>WIP</option><option>Completed</option></select></div>
+          <div><label>Priority</label><select id="f-priority" class="form-input"><option>High</option><option>Medium</option><option>Low</option></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>Accepted Count</label><input id="f-acceptedCount" class="form-input" type="number" min="0" value="0"></div>
+          <div><label>Rejected Count</label><input id="f-rejectedCount" class="form-input" type="number" min="0" value="0"></div>
+        </div>
+        <div><label>Comments</label><textarea id="f-comments" class="form-input" rows="2"></textarea></div>`;
+      break;
+
+    case 'delivery':
+      titleText = editId ? 'Edit Delivery Entry' : 'Record Delivery';
+      fields = `
+        <div><label>Project *</label><select id="f-projectId" class="form-input">${projectOptions}</select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label>Final Delivered *</label><input id="f-finalDelivered" class="form-input" type="number" min="0"></div>
+          <div><label>Rejected Leads</label><input id="f-rejectedLeads" class="form-input" type="number" min="0" value="0"></div>
+        </div>
+        <div><label>Comments</label><textarea id="f-comments" class="form-input" rows="2"></textarea></div>`;
+      break;
+  }
+
+  title.textContent = titleText;
+  body.innerHTML = fields;
+
+  // Fill DID/CID for new campaign
+  if (type === 'campaign' && !editId) {
+    sb.from('lf_counters').select('*').then(({data}) => {
+      const d = (data||[]).find(r=>r.name==='did');
+      const c = (data||[]).find(r=>r.name==='cid');
+      if (d) { const el = document.getElementById('f-did'); if(el) el.value = `DID-${d.value}`; }
+      if (c) { const el = document.getElementById('f-cid'); if(el) el.value = `CID-${c.value}`; }
+    });
+  }
+
+  // Autofill project info for database
+  if (type === 'database') setTimeout(autofillProject, 100);
+
+  // Fill edit data
+  if (editId) fillEditData(type, editId);
+}
+
+function autofillProject() {
+  const sel = document.getElementById('f-projectId');
+  if (!sel) return;
+  const p = S.projects.find(p => p.id == sel.value);
+  if (!p) return;
+  const didEl = document.getElementById('f-did');
+  const tgtEl = document.getElementById('f-target');
+  if (didEl) didEl.value = p.did;
+  if (tgtEl) tgtEl.value = p.target;
+}
+
+function calcRevenue() {
+  const t = parseFloat(document.getElementById('f-target')?.value) || 0;
+  const c = parseFloat(document.getElementById('f-cpl')?.value) || 0;
+  const d = parseFloat(document.getElementById('f-discount')?.value) || 0;
+  const rev = t * c * (100 - d) / 100;
+  const el = document.getElementById('f-revenue');
+  if (el) el.value = '$' + rev.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function fillEditData(type, id) {
+  let entry;
+  switch(type) {
+    case 'database':  entry = S.dbEntries.find(e=>e.id===id); break;
+    case 'scrubbing': entry = S.scrubEntries.find(e=>e.id===id); break;
+    case 'tv':        entry = S.tvEntries.find(e=>e.id===id); break;
+    case 'qc':        entry = S.qcEntries.find(e=>e.id===id); break;
+    case 'delivery':  entry = S.delivEntries.find(e=>e.id===id); break;
+  }
+  if (!entry) return;
+
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val||''; };
+
+  if (type === 'database') {
+    set('f-projectId', entry.project_id);
+    autofillProject();
+    [1,2,3,4,5].forEach(n => set(`f-batch${n}`, entry[`batch${n}`]||0));
+    set('f-source', entry.source);
+    set('f-comments', entry.comments);
+  } else if (type === 'scrubbing') {
+    set('f-projectId', entry.project_id);
+    set('f-totalReceived', entry.total_received);
+    set('f-accepted', entry.accepted);
+    set('f-rejected', entry.rejected);
+    set('f-qualificationStatus', entry.qualification_status);
+    set('f-comments', entry.comments);
+  } else if (type === 'tv') {
+    set('f-projectId', entry.project_id);
+    set('f-totalCalled', entry.total_called);
+    set('f-verifiedCount', entry.verified_count);
+    set('f-disposition', entry.disposition);
+    set('f-comments', entry.comments);
+  } else if (type === 'qc') {
+    set('f-projectId', entry.project_id);
+    if (entry.email_received) set('f-emailReceived', entry.email_received.slice(0,16));
+    if (entry.email_sent) set('f-emailSent', entry.email_sent.slice(0,16));
+    set('f-qcStatus', entry.qc_status);
+    set('f-priority', entry.priority);
+    set('f-acceptedCount', entry.accepted_count);
+    set('f-rejectedCount', entry.rejected_count);
+    set('f-comments', entry.comments);
+  } else if (type === 'delivery') {
+    set('f-projectId', entry.project_id);
+    set('f-finalDelivered', entry.final_delivered);
+    set('f-rejectedLeads', entry.rejected_leads);
+    set('f-comments', entry.comments);
+  }
+}
+
+function closeModal() {
+  document.getElementById('data-modal').classList.add('hidden');
+  S.modal = { type: null, editId: null, editProjectId: null };
+}
+
+async function submitModal() {
+  const type = S.modal.type;
+  const editId = S.modal.editId;
+  const g = id => document.getElementById(id)?.value?.trim() || '';
+  const gn = id => parseFloat(document.getElementById(id)?.value) || 0;
+
+  loading(true);
+
+  try {
+    if (type === 'campaign') {
+      // handled by editCampaignEntry / new project button
+      const data = {
+        client_name: g('f-clientName'),
+        project_name: g('f-projectName'),
+        scope: g('f-scope'),
+        project_type: g('f-projectType'),
+        target: parseInt(g('f-target')) || 0,
+        cpl: gn('f-cpl'),
+        discount: gn('f-discount'),
+        created_by: S.user.username
+      };
+      if (!data.client_name || !data.project_name) { loading(false); toast('Client Name and Project Name are required', 'error'); return; }
+
+      if (editId) {
+        await sb.from('lf_projects').update({...data, updated_at: new Date().toISOString()}).eq('id', editId);
+        await addAuditLog('campaign', S.user.username, `Updated project "${data.project_name}"`);
+        toast('Project updated', 'success');
+      } else {
+        // get and increment counters
+        const { data: ctrs } = await sb.from('lf_counters').select('*');
+        const didRow = (ctrs||[]).find(r=>r.name==='did');
+        const cidRow = (ctrs||[]).find(r=>r.name==='cid');
+        const didNum = didRow?.value || 25000;
+        const cidNum = cidRow?.value || 1000;
+        await sb.from('lf_counters').update({ value: didNum + 1 }).eq('name', 'did');
+        await sb.from('lf_counters').update({ value: cidNum + 1 }).eq('name', 'cid');
+        await sb.from('lf_projects').insert({...data, cid: `CID-${cidNum}`, did: `DID-${didNum}`});
+        await addAuditLog('campaign', S.user.username, `Created project "${data.project_name}" (DID-${didNum})`);
+        toast('Project created!', 'success');
+      }
+
+    } else if (type === 'database') {
+      const data = { project_id: g('f-projectId'), batch1: gn('f-batch1'), batch2: gn('f-batch2'), batch3: gn('f-batch3'), batch4: gn('f-batch4'), batch5: gn('f-batch5'), source: g('f-source'), comments: g('f-comments'), created_by: S.user.username };
+      if (editId) {
+        await sb.from('lf_database_entries').update({...data, updated_at: new Date().toISOString()}).eq('id', editId);
+        await addAuditLog('database', S.user.username, `Updated database entry`);
+        toast('Entry updated', 'success');
+      } else {
+        await sb.from('lf_database_entries').insert(data);
+        await addAuditLog('database', S.user.username, `Uploaded database batch`);
+        toast('Batch uploaded!', 'success');
+      }
+
+    } else if (type === 'scrubbing') {
+      const data = { project_id: g('f-projectId'), total_received: gn('f-totalReceived'), accepted: gn('f-accepted'), rejected: gn('f-rejected'), qualification_status: g('f-qualificationStatus'), comments: g('f-comments'), created_by: S.user.username };
+      if (editId) {
+        await sb.from('lf_scrubbing_entries').update({...data, updated_at: new Date().toISOString()}).eq('id', editId);
+        await addAuditLog('scrub', S.user.username, `Updated scrubbing entry`);
+        toast('Entry updated', 'success');
+      } else {
+        await sb.from('lf_scrubbing_entries').insert(data);
+        await addAuditLog('scrub', S.user.username, `Created scrubbing entry`);
+        toast('Entry saved!', 'success');
+      }
+
+    } else if (type === 'tv') {
+      const data = { project_id: g('f-projectId'), total_called: gn('f-totalCalled'), verified_count: gn('f-verifiedCount'), disposition: g('f-disposition'), comments: g('f-comments'), created_by: S.user.username };
+      if (editId) {
+        await sb.from('lf_tv_entries').update({...data, updated_at: new Date().toISOString()}).eq('id', editId);
+        await addAuditLog('tv', S.user.username, `Updated TV entry`);
+        toast('Entry updated', 'success');
+      } else {
+        await sb.from('lf_tv_entries').insert(data);
+        await addAuditLog('tv', S.user.username, `Created TV entry`);
+        toast('Entry saved!', 'success');
+      }
+
+    } else if (type === 'qc') {
+      const data = { project_id: g('f-projectId'), email_received: g('f-emailReceived') || null, email_sent: g('f-emailSent') || null, qc_status: g('f-qcStatus'), priority: g('f-priority'), accepted_count: gn('f-acceptedCount'), rejected_count: gn('f-rejectedCount'), comments: g('f-comments'), created_by: S.user.username };
+      if (editId) {
+        await sb.from('lf_qc_entries').update({...data, updated_at: new Date().toISOString()}).eq('id', editId);
+        await addAuditLog('qc', S.user.username, `Updated QC entry`);
+        toast('Entry updated', 'success');
+      } else {
+        await sb.from('lf_qc_entries').insert(data);
+        await addAuditLog('qc', S.user.username, `Created QC entry`);
+        toast('Entry saved!', 'success');
+      }
+
+    } else if (type === 'delivery') {
+      const data = { project_id: g('f-projectId'), final_delivered: gn('f-finalDelivered'), rejected_leads: gn('f-rejectedLeads'), comments: g('f-comments'), created_by: S.user.username };
+      if (editId) {
+        await sb.from('lf_delivery_entries').update({...data, updated_at: new Date().toISOString()}).eq('id', editId);
+        await addAuditLog('delivery', S.user.username, `Updated delivery entry`);
+        toast('Entry updated', 'success');
+      } else {
+        await sb.from('lf_delivery_entries').insert(data);
+        await addAuditLog('delivery', S.user.username, `Recorded delivery`);
+        toast('Delivery recorded!', 'success');
+      }
+    }
+
+    await loadAllData();
+    closeModal();
+    renderCurrentView(getCurrentView());
+  } catch(e) {
+    toast('Error: ' + (e.message || 'Unknown error'), 'error');
+  }
+  loading(false);
+}
+
+function getCurrentView() {
+  const active = document.querySelector('.view-section:not(.hidden)');
+  if (!active) return 'dashboard';
+  return active.id.replace('view-','');
+}
+
+function editEntry(type, id) { openModal(type, id); }
+
+async function editCampaignEntry(id) {
+  S.modal.type = 'campaign';
+  S.modal.editId = id;
+  const p = S.projects.find(p => p.id === id);
+  if (!p) return;
+
+  // Open modal
+  openModal('campaign', id);
+
+  // Fill after render
+  setTimeout(() => {
+    const set = (fid, val) => { const el = document.getElementById(fid); if(el) el.value = val||''; };
+    set('f-clientName', p.client_name);
+    set('f-projectName', p.project_name);
+    set('f-cid', p.cid);
+    set('f-did', p.did);
+    set('f-scope', p.scope);
+    set('f-target', p.target);
+    set('f-cpl', p.cpl);
+    set('f-discount', p.discount);
+    set('f-projectType', p.project_type);
+    calcRevenue();
+  }, 100);
+}
+
+async function deleteEntry(type, id) {
+  if (!confirm('Delete this entry?')) return;
+  loading(true);
+  const tables = { database:'lf_database_entries', scrubbing:'lf_scrubbing_entries', tv:'lf_tv_entries', qc:'lf_qc_entries', delivery:'lf_delivery_entries' };
+  await sb.from(tables[type]).delete().eq('id', id);
+  await addAuditLog(S.user.team, S.user.username, `Deleted ${type} entry`);
+  await loadAllData();
+  loading(false);
+  toast('Entry deleted', 'success');
+  renderCurrentView(getCurrentView());
+}
+
+async function deleteCampaignEntry(id) {
+  const p = S.projects.find(p=>p.id===id);
+  // Check has data
+  const hasData = S.dbEntries.some(e=>e.project_id===id) || S.scrubEntries.some(e=>e.project_id===id) || S.tvEntries.some(e=>e.project_id===id) || S.qcEntries.some(e=>e.project_id===id) || S.delivEntries.some(e=>e.project_id===id);
+  if (hasData) { toast('Cannot delete a project with existing pipeline data', 'error'); return; }
+  if (!confirm(`Delete project "${p?.project_name}"?`)) return;
+  loading(true);
+  await sb.from('lf_projects').delete().eq('id', id);
+  await addAuditLog('campaign', S.user.username, `Deleted project "${p?.project_name}"`);
+  await loadAllData();
+  loading(false);
+  toast('Project deleted', 'success');
+  renderCampaign();
+}
+
+// ============================================================
+// EXPORTS
+// ============================================================
+function exportReport() {
+  let csv = 'Client,Project,CID,DID,Type,Target,CPL,Revenue,Database,Scrubbed,TV Verified,QC Status,Delivered,Progress\n';
+  S.projects.forEach(p => {
+    const db_ = S.dbEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.total_batches||0),0);
+    const sc_ = S.scrubEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.accepted||0),0);
+    const tv_ = S.tvEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.verified_count||0),0);
+    const qc_ = S.qcEntries.find(e=>e.project_id===p.id);
+    const del_ = S.delivEntries.filter(e=>e.project_id===p.id).reduce((s,e)=>s+(e.final_delivered||0),0);
+    const prog = p.target > 0 ? ((del_/p.target)*100).toFixed(1) : 0;
+    csv += `"${p.client_name}","${p.project_name}",${p.cid},${p.did},${p.project_type},${p.target},${p.cpl},${parseFloat(p.revenue||0).toFixed(2)},${db_},${sc_},${tv_},"${qc_?.qc_status||'Pending'}",${del_},${prog}%\n`;
+  });
+  downloadCSV(csv, 'wfm_report.csv');
+}
+
+function exportTeamData(team) {
+  let csv = '', filename = '';
+  if (team === 'campaign') {
+    csv = 'Client,Project,CID,DID,Scope,Type,Target,CPL,Discount,Revenue,Created\n';
+    S.projects.forEach(p => { csv += `"${p.client_name}","${p.project_name}",${p.cid},${p.did},"${p.scope||''}",${p.project_type},${p.target},${p.cpl},${p.discount},${parseFloat(p.revenue||0).toFixed(2)},${p.created_at}\n`; });
+    filename = 'campaign_export.csv';
+  } else if (team === 'database') {
+    csv = 'Client,Project,CID,DID,B1,B2,B3,B4,B5,Total,Source,Comments,Date\n';
+    S.dbEntries.forEach(e => { csv += `"${e.clientName||''}","${e.projectName||''}",${e.cid||''},${e.did||''},${e.batch1||0},${e.batch2||0},${e.batch3||0},${e.batch4||0},${e.batch5||0},${e.total_batches||0},"${e.source||''}","${e.comments||''}",${e.created_at}\n`; });
+    filename = 'database_export.csv';
+  } else if (team === 'scrubbing') {
+    csv = 'Client,Project,CID,Received,Accepted,Rejected,Rate,Status,Comments,Date\n';
+    S.scrubEntries.forEach(e => { csv += `"${e.clientName||''}","${e.projectName||''}",${e.cid||''},${e.total_received||0},${e.accepted||0},${e.rejected||0},${e.rejection_rate||0}%,"${e.qualification_status||''}","${e.comments||''}",${e.created_at}\n`; });
+    filename = 'scrubbing_export.csv';
+  } else if (team === 'tv') {
+    csv = 'Client,Project,CID,Called,Verified,Disposition,Comments,Date\n';
+    S.tvEntries.forEach(e => { csv += `"${e.clientName||''}","${e.projectName||''}",${e.cid||''},${e.total_called||0},${e.verified_count||0},"${e.disposition||''}","${e.comments||''}",${e.created_at}\n`; });
+    filename = 'tv_export.csv';
+  } else if (team === 'qc') {
+    csv = 'Client,Project,CID,Status,Priority,Accepted,Rejected,Comments,Date\n';
+    S.qcEntries.forEach(e => { csv += `"${e.clientName||''}","${e.projectName||''}",${e.cid||''},"${e.qc_status||''}","${e.priority||''}",${e.accepted_count||0},${e.rejected_count||0},"${e.comments||''}",${e.created_at}\n`; });
+    filename = 'qc_export.csv';
+  } else if (team === 'delivery') {
+    csv = 'Client,Project,CID,Delivered,Rejected,Rejection%,Comments,Date\n';
+    S.delivEntries.forEach(e => { csv += `"${e.clientName||''}","${e.projectName||''}",${e.cid||''},${e.final_delivered||0},${e.rejected_leads||0},${e.rejection_percent||0}%,"${e.comments||''}",${e.created_at}\n`; });
+    filename = 'delivery_export.csv';
+  }
+  downloadCSV(csv, filename);
+  toast(`${team} data exported`, 'success');
+}
+
+function downloadCSV(csv, filename) {
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================
+// AUDIT LOG HELPER
+// ============================================================
+async function addAuditLog(team, username, action, entityType = null) {
+  try {
+    await sb.from('lf_audit_logs').insert({ team, username, action, entity_type: entityType });
+  } catch(e) {}
+}
+
+// ============================================================
+// BADGES & HELPERS
+// ============================================================
+function typeBadge(type) {
+  const map = { voice: 'badge-blue', 'non-voice': 'badge-pink', appt: 'badge-green', blended: 'badge-amber' };
+  const labels = { voice: 'Voice', 'non-voice': 'Non-Voice', appt: 'Appt Setup', blended: 'Blended' };
+  return `<span class="badge ${map[type]||'badge-gray'}">${labels[type]||type}</span>`;
+}
+
+function statusBadge(status) {
+  const map = { Pending: 'badge-amber', WIP: 'badge-blue', Completed: 'badge-green', Rejected: 'badge-red' };
+  return `<span class="badge ${map[status]||'badge-gray'}">${status||'Pending'}</span>`;
+}
+
+function priorityBadge(p) {
+  const map = { High: 'badge-red', Medium: 'badge-amber', Low: 'badge-blue' };
+  return `<span class="badge ${map[p]||'badge-gray'}">${p||'Medium'}</span>`;
+}
+
+function dispositionBadge(d) {
+  const map = { Interested: 'badge-green', 'Not Interested': 'badge-red', Callback: 'badge-amber', 'No Response': 'badge-gray', 'Invalid Number': 'badge-pink' };
+  return `<span class="badge ${map[d]||'badge-gray'}">${d||''}</span>`;
+}
+
+function teamBadge(team) {
+  const colors = { admin:'bg-gray-800 text-white', campaign:'bg-pink-600 text-white', database:'bg-blue-600 text-white', scrub:'bg-amber-500 text-white', tv:'bg-emerald-600 text-white', qc:'bg-red-600 text-white', delivery:'bg-purple-600 text-white', wfm:'bg-indigo-900 text-white' };
+  return `<span class="badge ${colors[team]||'bg-gray-400 text-white'}">${(team||'').toUpperCase()}</span>`;
+}
+
+function fmtDate(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function emptyRow(cols) {
+  return `<tr><td colspan="${cols}" class="text-center text-gray-400 py-8 text-sm">No entries yet</td></tr>`;
+}
+
+function togglePass(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.innerHTML = el.type === 'password' ? '<i class="fas fa-eye text-sm"></i>' : '<i class="fas fa-eye-slash text-sm"></i>';
+}
+
+function toast(msg, type = 'info') {
+  const t = document.createElement('div');
+  const colors = { success: 'toast-success', error: 'toast-error', info: 'toast-info' };
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+  t.className = `toast ${colors[type]||'toast-info'}`;
+  t.innerHTML = `<i class="fas ${icons[type]||'fa-circle-info'}"></i>${msg}`;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='all 0.3s'; setTimeout(()=>t.remove(), 300); }, 3000);
+}
+
+function loading(show) {
+  document.getElementById('loading-overlay').classList.toggle('hidden', !show);
+}
+
+function updateLastUpdate() {
+  const el = document.getElementById('last-update');
+  if (el) el.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+  setTimeout(updateLastUpdate, 60000);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  if (!initSupabase()) {
+    document.getElementById('config-screen').classList.remove('hidden');
+  } else {
+    document.getElementById('login-screen').classList.remove('hidden');
+  }
+});
+</script>
+</body>
+</html>
